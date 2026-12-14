@@ -70,6 +70,27 @@
     }
 
     /* ==========================================================================
+       IFRAME DETECTION WARNING BANNER
+       ========================================================================== */
+    .iframe-warning-banner {
+      background: #7F1D1D;
+      color: #FFFFFF;
+      padding: 12px 20px;
+      border-bottom: 2px solid #FCA5A5;
+      font-size: 14px;
+    }
+
+    .iframe-warning-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
        HEADER & SHELL
        ========================================================================== */
     .app-header {
@@ -814,7 +835,7 @@
     }
 
     /* ==========================================================================
-       STEP 4: FEEDBACK, SCORING GUIDE & WORD EXPORT
+       STEP 4: FEEDBACK, TIER COMPARISON, SCORING GUIDE & WORD EXPORT
        ========================================================================== */
     .scoring-guide-bar {
       display: grid;
@@ -848,13 +869,38 @@
       color: #1B4338;
     }
 
+    .tier-overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .tier-pill-card {
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-inset);
+      font-size: 13.5px;
+    }
+
+    .tier-pill-card.active-tier {
+      border-color: var(--accent-navy);
+      background: #F4F7FB;
+    }
+
+    .tier-pill-card.gemini-tier {
+      border-color: var(--accent-sage-border);
+      background: #F2F8F6;
+    }
+
     .gemini-coach-card {
       background: linear-gradient(135deg, #EBF0F6 0%, #F8FAFC 65%, #EBF4F1 100%);
-      border: 1px solid var(--accent-navy-border);
+      border: 2px solid var(--accent-navy-border);
       border-radius: var(--radius-lg);
       padding: 24px;
       margin-bottom: 20px;
-      box-shadow: var(--shadow-xs);
+      box-shadow: var(--shadow-sm);
     }
 
     .verdict-banner {
@@ -958,6 +1004,16 @@
     .callout-line {
       background: #F4F7FB;
       border: 1px solid var(--accent-navy-border);
+    }
+
+    .cutoff-alert-bar {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-amber-soft);
+      border: 1px solid var(--accent-amber-border);
+      color: #78350F;
+      font-size: 13.5px;
     }
 
     .answer-quote-box {
@@ -1073,7 +1129,8 @@
        ========================================================================== */
     @media (max-width: 900px) {
       .studio-grid,
-      .review-grid {
+      .review-grid,
+      .tier-overview-grid {
         grid-template-columns: 1fr;
       }
       .stepper,
@@ -1104,6 +1161,20 @@
   </style>
 </head>
 <body>
+  <!-- ========================================================================
+       IFRAME SANDBOX WARNING BANNER (AUTO-SHOWN IF EMBEDDED IN GOOGLE SITES)
+       ======================================================================== -->
+  <div class="iframe-warning-banner hidden" id="iframeWarningBanner" role="alert">
+    <div class="iframe-warning-inner">
+      <div>
+        <strong>Embedded Frame Detected:</strong> This studio is open inside a restricted website frame (such as Google Sites), which blocks Chrome camera, microphone, speech-to-text, and clipboard permissions.
+      </div>
+      <a href="#" id="btnOpenInNewTab" target="_blank" rel="noopener" class="btn btn-sm" style="background:#FFFFFF; color:#7F1D1D; font-weight:700;">
+        Open Studio in Full New Tab ↗
+      </a>
+    </div>
+  </div>
+
   <!-- ========================================================================
        TOP HEADER BAR
        ======================================================================== -->
@@ -1174,9 +1245,11 @@
             <h2 class="card-title">Upload your resume &amp; paste the micro-internship description</h2>
             <p class="card-desc">Your materials stay strictly in this browser and are used to tailor feedback, STAR story suggestions, and your exported Word report.</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnResetSetup">
-            Reset setup
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearStudentData" title="Erase all saved student text, resume, and session history on shared classroom computers">
+              Clear Saved Student Data
+            </button>
+          </div>
         </div>
 
         <!-- 1. Student First Name -->
@@ -1208,7 +1281,7 @@
               Drag &amp; drop your PDF resume here, or <span style="color: var(--accent-navy); text-decoration: underline;">choose a file</span>
             </div>
             <div style="font-size: 13px; color: var(--ink-secondary); margin-top: 4px;">
-              Text is extracted locally in Chrome so feedback can reference your projects, classes, jobs &amp; activities.
+              Text is extracted locally in Chrome (with automatic PDF ligature &amp; bullet cleanup) so feedback can reference your projects, classes, jobs &amp; activities.
             </div>
           </div>
 
@@ -1232,7 +1305,7 @@
           <!-- Collapsible Extracted Resume Text Preview / Manual Paste Fallback -->
           <details id="resumeTextDrawer" style="margin-top: 10px; background: var(--bg-inset); border: 1px solid var(--border-warm); border-radius: var(--radius-sm); padding: 10px 14px;">
             <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-primary);">
-              Preview / edit extracted resume text (or paste resume text manually)
+              View / Edit Extracted Resume Text (or paste resume text manually)
             </summary>
             <p style="font-size: 12.5px; color: var(--ink-secondary); margin: 8px 0;">
               If your PDF was saved as a flat image scan, paste your resume text here so the feedback coach can still pull specific stories from it.
@@ -1504,7 +1577,7 @@
           <div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
               <p class="section-eyebrow" style="margin:0;">Step 4 · Mock Interview Assessment</p>
-              <span class="badge badge-core" id="reportSourceBadge">On-Device STAR Assessment</span>
+              <span class="badge badge-core" id="reportSourceBadge">Tier 1: Instant On-Device Check (Preliminary Rubric Estimate)</span>
             </div>
             <h2 class="card-title" id="feedbackReportHeading">Micro-Internship Feedback Report</h2>
             <p class="card-desc" id="feedbackMetaSubtitle">Saved to browser session history.</p>
@@ -1519,8 +1592,28 @@
           </div>
         </div>
 
+        <!-- Two-Tier Feedback Architecture Clarity Bar -->
+        <div class="tier-overview-grid">
+          <div class="tier-pill-card active-tier" id="tier1StatusCard">
+            <div style="font-weight:700; color:var(--accent-navy); margin-bottom:3px;">
+              Tier 1: Instant On-Device Check (Preliminary Rubric Estimate)
+            </div>
+            <div style="color:var(--ink-secondary); font-size:13px;">
+              Runs immediately in your browser using rule-based STAR segmentation, first-person action verb detection, timer cut-off checks, and resume keyword matching.
+            </div>
+          </div>
+          <div class="tier-pill-card gemini-tier" id="tier2StatusCard">
+            <div style="font-weight:700; color:var(--accent-sage); margin-bottom:3px;">
+              ✦ Tier 2: Full Gemini AI Coaching (Recommended for Deep Narrative Feedback)
+            </div>
+            <div style="color:var(--ink-secondary); font-size:13px;">
+              Use the Gemini AI Coach card right below to copy your full transcript + resume prompt into your school Google Gemini account, then paste Gemini's reply back to upgrade this report.
+            </div>
+          </div>
+        </div>
+
         <!-- Numeric Scoring Guide (1–3) -->
-        <div style="border-top: 1px solid var(--border-warm); padding-top: 14px;">
+        <div style="border-top: 1px solid var(--border-warm); padding-top: 14px; margin-top: 16px;">
           <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-secondary);">
             Numeric Scoring Guide (Used Across All Questions)
           </div>
@@ -1538,14 +1631,14 @@
         </div>
       </div>
 
-      <!-- Built-In Gemini AI Coach Card -->
+      <!-- Built-In Gemini AI Coach Card (Tier 2) -->
       <div class="gemini-coach-card">
         <div class="card-header" style="margin-bottom:12px;">
           <div>
-            <p class="section-eyebrow">Gemini AI Coach · Google Workspace for Education</p>
-            <h3 class="card-title" style="font-size:18px;">Get AI coaching from Gemini using your school Google account</h3>
+            <p class="section-eyebrow" style="color:var(--accent-sage);">Tier 2 · Full Gemini AI Coaching (Recommended for Deep Narrative Feedback)</p>
+            <h3 class="card-title" style="font-size:18px;">Get full AI coaching from Gemini using your school Google account</h3>
             <p class="card-desc">
-              Copies your complete prompt—including your extracted PDF resume, micro-internship description, STAR rules (excluding Question 1), the 1–3 Numeric Scoring Guide, and all edited answers—so you can paste it straight into Gemini and apply Gemini's feedback back into this report and your Word download.
+              Copies your complete coaching prompt—including your cleaned PDF resume, micro-internship description, STAR rules (excluding Question 1), the 1–3 Numeric Scoring Guide, and all edited transcripts—so you can paste it into Gemini and apply Gemini's narrative feedback directly into this report and your Word download.
             </p>
           </div>
         </div>
@@ -1554,15 +1647,15 @@
           <button type="button" class="btn btn-primary hidden" id="btnGenerateGeminiDirect">
             ✦ Generate Gemini Feedback Now
           </button>
-          <button type="button" class="btn btn-primary" id="btnCopyAndOpenGemini">
-            Copy Prompt &amp; Open Gemini ↗
+          <button type="button" class="btn btn-sage" id="btnCopyAndOpenGemini">
+            1. Copy Prompt &amp; Open Gemini ↗
           </button>
           <button type="button" class="btn btn-secondary" id="btnCopyGeminiPromptOnly">
             Copy Gemini Prompt Only
           </button>
         </div>
 
-        <details style="margin-bottom:16px; background:rgba(255,255,255,0.78); border:1px solid var(--border-warm); border-radius:var(--radius-sm); padding:10px 14px;">
+        <details style="margin-bottom:16px; background:rgba(255,255,255,0.85); border:1px solid var(--border-warm); border-radius:var(--radius-sm); padding:10px 14px;">
           <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--ink-primary);">
             Preview exact Gemini coaching prompt
           </summary>
@@ -1571,15 +1664,15 @@
 
         <div class="field" style="margin-bottom:10px;">
           <label for="inputGeminiResponse">
-            <span>Paste Gemini's Response</span>
-            <span class="label-hint">Paste Gemini's reply below to update the 1–3 scores, STAR notes, and Word (.docx) export</span>
+            <span>2. Paste Gemini's Response Here</span>
+            <span class="label-hint">Paste Gemini's reply below to upgrade the 1–3 scores, STAR notes, rewrites, and Word (.docx) export</span>
           </label>
           <textarea id="inputGeminiResponse" rows="5" placeholder="Paste Gemini's response here, then click 'Apply Gemini Feedback to Report'…"></textarea>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm hidden" id="btnRevertToBaseline">
-            Revert to On-Device Assessment
+            Revert to Tier 1 On-Device Check
           </button>
           <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" id="btnApplyGeminiFeedback">
@@ -1612,7 +1705,7 @@
         <p class="section-eyebrow">Detailed Breakdown</p>
         <h3 class="card-title">Answers &amp; Question-by-Question Coaching Notes</h3>
         <p class="card-desc">
-          Question 1 ("Tell me about yourself") is evaluated as an introductory pitch without STAR. Questions 2+ are evaluated specifically on <strong>STAR adherence</strong> (Situation, Task, Action, Result), paired with a story from your uploaded resume and a stronger opening or closing line.
+          Question 1 ("Tell me about yourself") is evaluated as an introductory pitch without STAR. Questions 2+ are evaluated specifically on <strong>STAR adherence</strong> (Situation, Task, Action, Result), paired with a complete experience bullet from your uploaded resume and a unique, transcript-aware opening or closing line.
         </p>
       </div>
 
@@ -1744,10 +1837,6 @@
 
     /* ==========================================================================
        RANKED 30-QUESTION HIGH SCHOOL MICRO-INTERNSHIP BANK
-       - Rank #1: "Tell me about yourself" (Introductory / Non-STAR)
-       - Rank #2: "Tell me about a time you found a creative solution to a problem" (STAR)
-       - Rank #3: "Tell me about a time when you failed" (STAR)
-       - Ranks #4–#30: Realistic high school micro-internship questions
        ========================================================================== */
     const QUESTION_BANK = [
       {
@@ -1755,7 +1844,7 @@
         rank: 1,
         behavioral: false,
         category: 'Introductory Pitch (Non-STAR)',
-        tags: ['introduction', 'background', 'interests', 'strengths', 'fit'],
+        tags: ['introduction', 'background', 'interests', 'strengths', 'fit', 'systems', 'technology'],
         prompt: 'Tell me about yourself'
       },
       {
@@ -1763,7 +1852,7 @@
         rank: 2,
         behavioral: true,
         category: 'Creative Problem-Solving',
-        tags: ['creative', 'problem', 'solution', 'resourceful', 'project'],
+        tags: ['creative', 'problem', 'solution', 'resourceful', 'project', 'troubleshoot', 'system'],
         prompt: 'Tell me about a time you found a creative solution to a problem'
       },
       {
@@ -1771,7 +1860,7 @@
         rank: 3,
         behavioral: true,
         category: 'Resilience & Learning From Failure',
-        tags: ['failed', 'failure', 'setback', 'mistake', 'resilience', 'growth'],
+        tags: ['failed', 'failure', 'setback', 'mistake', 'resilience', 'growth', 'program'],
         prompt: 'Tell me about a time when you failed'
       },
       {
@@ -1779,7 +1868,7 @@
         rank: 4,
         behavioral: true,
         category: 'Learning a New Skill Quickly',
-        tags: ['learn', 'skill', 'tool', 'software', 'class', 'project'],
+        tags: ['learn', 'skill', 'tool', 'software', 'class', 'project', 'technology'],
         prompt: 'Tell me about a time you had to learn a new skill, tool, or process quickly for a class, club, or job.'
       },
       {
@@ -1787,7 +1876,7 @@
         rank: 5,
         behavioral: true,
         category: 'Teamwork & Differing Styles',
-        tags: ['team', 'group', 'collaboration', 'disagreement', 'partner'],
+        tags: ['team', 'group', 'collaboration', 'disagreement', 'partner', 'committee'],
         prompt: 'Tell me about a time you worked on a group project or team where people had different ideas or working styles. How did you handle it?'
       },
       {
@@ -1811,7 +1900,7 @@
         rank: 8,
         behavioral: true,
         category: 'Taking Initiative',
-        tags: ['initiative', 'volunteer', 'stepped up', 'noticed', 'help'],
+        tags: ['initiative', 'volunteer', 'stepped up', 'noticed', 'help', 'led'],
         prompt: 'Tell me about a time you noticed something that needed to be done and stepped up without being asked.'
       },
       {
@@ -1843,7 +1932,7 @@
         rank: 12,
         behavioral: true,
         category: 'Attention to Detail',
-        tags: ['detail', 'accuracy', 'careful', 'quality', 'check'],
+        tags: ['detail', 'accuracy', 'careful', 'quality', 'check', 'data', 'logs'],
         prompt: 'Tell me about a task or project where paying close attention to small details made a big difference in the final result.'
       },
       {
@@ -1851,7 +1940,7 @@
         rank: 13,
         behavioral: true,
         category: 'Communication & Explaining Ideas',
-        tags: ['explain', 'communication', 'presentation', 'audience', 'clear'],
+        tags: ['explain', 'communication', 'presentation', 'audience', 'clear', 'facilitated', 'trained'],
         prompt: 'Tell me about a time you had to explain an idea or instructions clearly to someone who was unfamiliar with the topic.'
       },
       {
@@ -1891,7 +1980,7 @@
         rank: 18,
         behavioral: true,
         category: 'Persistence Through Difficulty',
-        tags: ['persistence', 'difficult', 'challenge', 'stuck', 'patience'],
+        tags: ['persistence', 'difficult', 'challenge', 'stuck', 'patience', 'routine', 'system'],
         prompt: 'Tell me about a time you stuck with a frustrating or repetitive task until you got it right.'
       },
       {
@@ -1899,7 +1988,7 @@
         rank: 19,
         behavioral: true,
         category: 'Leadership Without a Title',
-        tags: ['lead', 'leadership', 'organize', 'group', 'direction'],
+        tags: ['lead', 'leadership', 'organize', 'group', 'direction', 'facilitated'],
         prompt: 'Tell me about a time you helped organize or guide a group even though you were not the official leader.'
       },
       {
@@ -1915,7 +2004,7 @@
         rank: 21,
         behavioral: true,
         category: 'Research & Curiosity',
-        tags: ['research', 'curiosity', 'investigate', 'topic', 'explore'],
+        tags: ['research', 'curiosity', 'investigate', 'topic', 'explore', 'data'],
         prompt: 'Tell me about a time curiosity led you to dig deeper into a topic or problem outside of what was required.'
       },
       {
@@ -1923,7 +2012,7 @@
         rank: 22,
         behavioral: true,
         category: 'Serving Customers or Community Members',
-        tags: ['customer', 'service', 'volunteer', 'public', 'patience'],
+        tags: ['customer', 'service', 'volunteer', 'public', 'patience', 'support'],
         prompt: 'Tell me about a time you helped a customer, visitor, or community member have a better experience.'
       },
       {
@@ -1947,7 +2036,7 @@
         rank: 25,
         behavioral: true,
         category: 'Improving a Process',
-        tags: ['improve', 'process', 'organize', 'checklist', 'system'],
+        tags: ['improve', 'process', 'organize', 'checklist', 'system', 'implemented'],
         prompt: 'Tell me about a time you found a faster or more organized way to do a routine task.'
       },
       {
@@ -1955,7 +2044,7 @@
         rank: 26,
         behavioral: true,
         category: 'Teaching or Mentoring Others',
-        tags: ['teach', 'tutor', 'mentor', 'explain', 'younger'],
+        tags: ['teach', 'tutor', 'mentor', 'explain', 'younger', 'trained'],
         prompt: 'Tell me about a time you taught a skill or explained a concept to a peer, younger student, or new team member.'
       },
       {
@@ -2111,8 +2200,32 @@
     }
 
     /* ==========================================================================
-       CLIENT-SIDE PDF RESUME EXTRACTION (PDF.JS + OFFLINE DEFLATE FALLBACK)
+       UPGRADE #5: CLIENT-SIDE PDF EXTRACTION WITH LIGATURE & BULLET CLEANUP
        ========================================================================== */
+    function cleanExtractedPdfText(rawText) {
+      if (!rawText) return '';
+      let text = String(rawText)
+        // Normalize Unicode ligature codepoints
+        .replace(/\uFB00/g, 'ff')
+        .replace(/\uFB01/g, 'fi')
+        .replace(/\uFB02/g, 'fl')
+        .replace(/\uFB03/g, 'ffi')
+        .replace(/\uFB04/g, 'ffl')
+        // Rejoin broken PDF font ligature splits (e.g., "In fl uenced" -> "Influenced", "of fi ce" -> "office")
+        .replace(/([A-Za-z])\s+(ffi|ffl|fi|fl|ff)\s+([a-z])/g, '$1$2$3')
+        .replace(/\b(In|in|Con|con|Of|of|Ef|ef|Af|af|Dif|dif|Pro|pro|Re|re|De|de|Per|per|Signi|signi|Speci|speci|Certi|certi|Identi|identi|Modi|modi|Noti|noti|Quali|quali|Veri|veri)\s+(ffi|ffl|fi|fl|ff)([a-z]+)/g, '$1$2$3')
+        .replace(/([a-z]{2,})(ffi|ffl|fi|fl|ff)\s+(ed|ing|er|ers|es|al|ally|ly|tion|tions|ence|ent|able|y|ies)\b/g, '$1$2$3')
+        // Normalize common bullet/checkbox symbols to clean newline bullet markers
+        .replace(/[ \t]*[❏❑❐❖▪▫●○◦‣■□►▸✓✔➢➤•][ \t]*/g, '\n• ')
+        // Collapse repeated spaces/tabs on each line while preserving newlines
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      return text;
+    }
+
     function decodePdfLiteralString(raw) {
       return raw
         .replace(/\\n/g, '\n')
@@ -2126,7 +2239,6 @@
 
     function extractTextOperatorsFromPdfStream(streamStr) {
       const chunks = [];
-      // Match TJ arrays: [(Hello) -20 (World)] TJ
       const tjArrayRegex = /\[([^\]]*)\]\s*TJ/g;
       let m;
       while ((m = tjArrayRegex.exec(streamStr)) !== null) {
@@ -2140,7 +2252,6 @@
         if (line.trim()) chunks.push(line.trim());
       }
 
-      // Match Tj single strings: (Hello) Tj
       const tjSingleRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*(?:Tj|'|")/g;
       while ((m = tjSingleRegex.exec(streamStr)) !== null) {
         const txt = decodePdfLiteralString(m[1]).trim();
@@ -2199,21 +2310,11 @@
         cursor = endStreamIdx + 9;
       }
 
-      const fullText = extractedParts.join('\n').replace(/[ \t]+/g, ' ').trim();
-      return { text: fullText, pageCount };
+      const cleaned = cleanExtractedPdfText(extractedParts.join('\n'));
+      return { text: cleaned, pageCount };
     }
 
-    async function extractTextFromUploadedFile(file) {
-      const name = file.name || 'resume.pdf';
-      const lowerName = name.toLowerCase();
-
-      if (lowerName.endsWith('.txt') || lowerName.endsWith('.md') || file.type.startsWith('text/')) {
-        const text = await file.text();
-        return { text: text.trim(), pageCount: 1 };
-      }
-
-      const arrayBuffer = await file.arrayBuffer();
-
+    async function extractPdfText(arrayBuffer) {
       // Primary: PDF.js
       if (window.pdfjsLib) {
         try {
@@ -2239,7 +2340,7 @@
             if (currentLine.length) pageLines.push(currentLine.join(' ').trim());
             pageTexts.push(pageLines.filter(Boolean).join('\n'));
           }
-          const combined = pageTexts.join('\n\n').trim();
+          const combined = cleanExtractedPdfText(pageTexts.join('\n\n'));
           return { text: combined, pageCount: pdf.numPages };
         } catch (err) {
           console.warn('PDF.js fallback triggered:', err);
@@ -2248,6 +2349,19 @@
 
       // Secondary: Offline pure-JS DecompressionStream fallback
       return await extractPdfTextOfflineFallback(arrayBuffer);
+    }
+
+    async function extractTextFromUploadedFile(file) {
+      const name = file.name || 'resume.pdf';
+      const lowerName = name.toLowerCase();
+
+      if (lowerName.endsWith('.txt') || lowerName.endsWith('.md') || file.type.startsWith('text/')) {
+        const text = await file.text();
+        return { text: cleanExtractedPdfText(text), pageCount: 1 };
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      return await extractPdfText(arrayBuffer);
     }
 
     async function handleResumeFileSelected(file) {
@@ -2268,7 +2382,7 @@
           showToast('PDF uploaded, but little text was found (it may be a scanned image). Paste your resume text in the box below.');
         } else {
           const wc = text.split(/\s+/).filter(Boolean).length;
-          showToast(`Resume loaded: ${file.name} (${wc} words extracted).`);
+          showToast(`Resume loaded: ${file.name} (${wc} words extracted & cleaned).`);
         }
       } catch (err) {
         document.getElementById('resumeTextDrawer').open = true;
@@ -2340,13 +2454,10 @@
 
     /* ==========================================================================
        WEIGHTED NON-REPEATING SESSION SELECTION ENGINE
-       - Top 3 ALWAYS appear in exact order (Rank 1, Rank 2, Rank 3)
-       - Remaining N-3 rotate from Ranks 4–30 weighted toward likelier prompts,
-         without repeating the previous session's rotating questions
        ========================================================================== */
     function selectSessionQuestions(numQuestions) {
       const n = Math.min(10, Math.max(3, Number(numQuestions) || 5));
-      const top3 = QUESTION_BANK.slice(0, 3); // Ranks #1, #2, #3 always appear in order
+      const top3 = QUESTION_BANK.slice(0, 3);
       const rotatingSlots = n - 3;
 
       if (rotatingSlots <= 0) {
@@ -2937,19 +3048,49 @@
     }
 
     /* ==========================================================================
-       STAR FEEDBACK & NUMERIC SCORING GUIDE (1–3) ASSESSMENT ENGINE
-       - Q1 ("Tell me about yourself") evaluated WITHOUT STAR
-       - Q2+ evaluated specifically on STAR adherence (Situation, Task, Action, Result)
+       UPGRADED ON-DEVICE STAR FEEDBACK & NUMERIC SCORING ENGINE (ALL 6 UPGRADES)
        ========================================================================== */
-    function parseResumeBullets(rawResumeText) {
-      const lines = (rawResumeText || '')
-        .split(/\n+/)
-        .map(l => l.replace(/^[-*•▪●\d.)\s]+/, '').trim())
-        .filter(l => l.length >= 18 && l.length <= 240)
-        // Skip header-only lines like all-caps section titles
-        .filter(l => !/^(EDUCATION|EXPERIENCE|SKILLS|ACTIVITIES|HONORS|AWARDS|VOLUNTEER|WORK EXPERIENCE|SUMMARY|OBJECTIVE)$/i.test(l));
 
-      return lines.map((line, idx) => {
+    // UPGRADE #5: Parse complete, intact resume bullets/achievements without mid-clause cuts
+    function parseResumeBullets(rawResumeText) {
+      const cleaned = cleanExtractedPdfText(rawResumeText || '');
+      if (!cleaned) return [];
+
+      // Split strictly on newline boundaries (bullet symbols were normalized to \n• )
+      const rawLines = cleaned
+        .split(/\n+/)
+        .map(l => l.replace(/^[•\-*▪▫●○◦‣■□►▸✓✔➢➤\d.)\s]+/, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const mergedLines = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i];
+        // Skip section titles
+        if (/^(EDUCATION|EXPERIENCE|WORK EXPERIENCE|SKILLS|TECHNICAL SKILLS|ACTIVITIES|EXTRACURRICULAR ACTIVITIES|HONORS|AWARDS|VOLUNTEER|LEADERSHIP|PROJECTS|SUMMARY|OBJECTIVE|CERTIFICATIONS)$/i.test(line)) {
+          continue;
+        }
+        // Skip standalone email/phone/URL lines
+        if (/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(line) || /^\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}$/.test(line)) {
+          continue;
+        }
+        // If a wrapped PDF bullet line broke mid-sentence onto the next line, stitch it cleanly
+        if (
+          mergedLines.length > 0 &&
+          !/[.!?]$/.test(mergedLines[mergedLines.length - 1]) &&
+          mergedLines[mergedLines.length - 1].length < 130 &&
+          /^[a-z0-9(]/.test(line)
+        ) {
+          mergedLines[mergedLines.length - 1] += ' ' + line;
+        } else {
+          mergedLines.push(line);
+        }
+      }
+
+      const intactBullets = mergedLines
+        .filter(l => l.length >= 22 && l.length <= 320)
+        .filter(l => l.split(/\s+/).length >= 4);
+
+      return intactBullets.map((line, idx) => {
         const tokens = line
           .toLowerCase()
           .replace(/[^a-z0-9\s-]/g, ' ')
@@ -2968,14 +3109,27 @@
         .filter(w => w.length > 3 && !stopWords.has(w));
     }
 
+    function extractRoleTitle(internshipDesc) {
+      const clean = (internshipDesc || '').trim();
+      if (!clean) return 'this micro-internship';
+      const firstLine = clean.split(/\n+/)[0].trim();
+      if (firstLine.length >= 4 && firstLine.length <= 72 && !/[.!?]$/.test(firstLine)) {
+        return firstLine;
+      }
+      const roleMatch = clean.match(/\b([A-Z][A-Za-z0-9/& -]{3,45}(?:Intern|Internship|Assistant|Associate|Technician|Specialist))\b/);
+      if (roleMatch) return roleMatch[1].trim();
+      return 'this micro-internship';
+    }
+
+    // UPGRADE #5: Theme-aware complete bullet matcher with tailored per-question framing
     function matchResumeStory(questionObj, resumeBullets, usedBulletIds, internshipDesc) {
       if (!resumeBullets || resumeBullets.length === 0) {
-        return 'Upload your PDF resume (or paste your resume text in Step 1) so this report can pull a specific class project, club, volunteer role, or part-time job from your resume that fits "' + questionObj.category + '".';
+        return `Upload your PDF resume (or paste your resume text in Step 1) so this report can pull a complete class project, club, volunteer role, or part-time job from your resume that fits "${questionObj.category}".`;
       }
 
       const internshipTokens = extractKeywords(internshipDesc);
       const qTokens = [
-        ...questionObj.tags,
+        ...(questionObj.tags || []),
         ...extractKeywords(questionObj.promptText)
       ];
 
@@ -2983,12 +3137,17 @@
       let bestScore = -999;
 
       resumeBullets.forEach(item => {
-        let score = usedBulletIds.has(item.id) ? -4 : 0;
+        // Strongly penalize already-used bullets so each question gets a distinct resume highlight
+        let score = usedBulletIds.has(item.id) ? -25 : 0;
         item.tokens.forEach(tok => {
-          if (qTokens.some(qt => qt.includes(tok) || tok.includes(qt))) score += 2.2;
-          if (internshipTokens.some(it => it.includes(tok) || tok.includes(it))) score += 1.5;
+          if (qTokens.some(qt => qt.includes(tok) || tok.includes(qt))) score += 2.6;
+          if (internshipTokens.some(it => it.includes(tok) || tok.includes(it))) score += 1.6;
         });
-        if (/\d+%|\d+\+/.test(item.text)) score += 1.5;
+        // Bonus for action-verb-led achievement bullets
+        if (/^(implemented|built|created|led|co-facilitated|facilitated|developed|organized|managed|designed|supported|trained|analyzed|influenced|directed|founded|coordinated)/i.test(item.text)) {
+          score += 1.8;
+        }
+        if (/\d+%|\d+\+/.test(item.text)) score += 1.4;
         if (score > bestScore) {
           bestScore = score;
           best = item;
@@ -2996,10 +3155,90 @@
       });
 
       usedBulletIds.add(best.id);
-      if (questionObj.behavioral) {
-        return `From your resume: "${best.text}" — You could use this experience as your concrete STAR story here by walking through the specific obstacle you faced and the measurable result.`;
+
+      const roleTitle = extractRoleTitle(internshipDesc);
+      const qId = questionObj.id;
+      const pLower = questionObj.promptText.toLowerCase();
+
+      if (!questionObj.behavioral || qId === 'q01') {
+        return `From your resume: "${best.text}" — Lead with this concrete experience in your opening pitch to show immediate hands-on readiness for ${roleTitle}.`;
       }
-      return `From your resume: "${best.text}" — Highlight this experience in your opening pitch to show immediate relevance to the micro-internship.`;
+      if (qId === 'q02' || /creative|problem|solution/.test(pLower)) {
+        return `From your resume: "${best.text}" — Frame this as a creative troubleshooting story: name the technical or workflow bottleneck, the workaround you designed, and the measurable payoff.`;
+      }
+      if (qId === 'q03' || /fail|mistake|setback/.test(pLower)) {
+        return `From your resume: "${best.text}" — Even a major project on your resume had an early snag or blind spot; walk through what went wrong initially, how you adjusted, and what improved afterward.`;
+      }
+      if (qId === 'q13' || qId === 'q26' || /explain|teach|mentor|communication|facilitat/.test(pLower)) {
+        return `From your resume: "${best.text}" — Use this experience to show how you translate complex ideas into plain language for people with different comfort levels.`;
+      }
+      if (qId === 'q18' || qId === 'q12' || qId === 'q25' || /frustrating|repetitive|detail|routine|process/.test(pLower)) {
+        return `From your resume: "${best.text}" — Highlight the routine, detail-heavy upkeep behind this work and the system or habit you used to stay accurate from start to finish.`;
+      }
+      return `From your resume: "${best.text}" — Use this complete experience as your STAR anchor by naming the specific goal, the 2–3 actions you took personally, and the final outcome.`;
+    }
+
+    // UPGRADE #2 & #3: Unpunctuated Speech-to-Text Segmentation + 2-Minute Timer Cut-Off Detection
+    function segmentSpokenTranscript(transcript, durationSec, maxAnswerSec) {
+      const text = (transcript || '').trim();
+      const words = text ? text.split(/\s+/).filter(Boolean) : [];
+      const wc = words.length;
+
+      // Check for punctuation sparsity (Chrome Web Speech API outputs unpunctuated streams)
+      const sentencePunctCount = (text.match(/[.!?]+/g) || []).length;
+      const punctPer100Words = wc > 0 ? (sentencePunctCount / wc) * 100 : 0;
+      const isUnpunctuated = punctPer100Words < 3;
+
+      let openingZone = '';
+      let bodyZone = '';
+      let closingZone = '';
+
+      if (wc === 0) {
+        openingZone = '';
+        bodyZone = '';
+        closingZone = '';
+      } else if (isUnpunctuated || wc >= 45) {
+        // Slice word array into structural spoken zones:
+        // Opening/Setup (~20%), Core Action Body (~55%), Closing/Takeaway (~25%)
+        const openEnd = Math.max(8, Math.ceil(wc * 0.20));
+        const closeStart = Math.max(openEnd + 5, Math.floor(wc * 0.75));
+        openingZone = words.slice(0, openEnd).join(' ');
+        bodyZone = words.slice(openEnd, closeStart).join(' ');
+        closingZone = words.slice(closeStart).join(' ');
+      } else {
+        const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+        openingZone = sentences.slice(0, Math.max(1, Math.ceil(sentences.length * 0.25))).join(' ');
+        bodyZone = sentences.slice(1, Math.max(2, Math.floor(sentences.length * 0.75))).join(' ');
+        closingZone = sentences.slice(Math.max(0, Math.floor(sentences.length * 0.75))).join(' ');
+      }
+
+      // UPGRADE #3: Detect 2-minute (or configured) timer cut-off & mid-sentence trailing
+      const lastWord = wc > 0 ? words[wc - 1].toLowerCase().replace(/[^a-z]/g, '') : '';
+      const danglingEndings = new Set([
+        'and', 'so', 'to', 'that', 'the', 'a', 'an', 'of', 'for', 'with',
+        'because', 'but', 'or', 'in', 'on', 'at', 'as', 'if', 'when', 'where',
+        'who', 'which', 'all', 'look', 'my', 'our', 'their', 'is', 'was', 'were'
+      ]);
+      const hitTimerCap = maxAnswerSec > 0 && durationSec >= maxAnswerSec - 1;
+      const endedMidSentence = wc >= 25 && danglingEndings.has(lastWord);
+      const wasCutOff = (hitTimerCap && wc >= 20) || (hitTimerCap && endedMidSentence);
+
+      // Check if opening starts with rambling filler
+      const startsWithRamble = /^(and\s+i\s+think|so\s+|um\b|uh\b|well\s+|like\s+|yeah\s+|i\s+mean\b)/i.test(text);
+
+      return {
+        words,
+        wc,
+        isUnpunctuated,
+        openingZone,
+        bodyZone,
+        closingZone,
+        hitTimerCap,
+        endedMidSentence,
+        wasCutOff,
+        startsWithRamble,
+        lastFewWords: words.slice(-6).join(' ')
+      };
     }
 
     function evaluateIntroQuestionScore(transcript, resumeText, internshipDesc) {
@@ -3015,11 +3254,10 @@
         };
       }
 
-      const hasPresentIntro = /\b(junior|senior|high school|student|interested in|passionate about|enjoy|currently|studying|favorite)\b/.test(lower);
-      const hasEvidence = /\b(club|project|class|volunteer|job|work|built|organized|team|helped|led|created|learned|experience)\b/.test(lower);
-      const hasForwardFit = /\b(internship|micro-internship|excited|opportunity|role|contribute|learn|apply|hope to|looking forward)\b/.test(lower);
+      const hasPresentIntro = /\b(junior|senior|high school|student|technologist|interested in|passionate about|enjoy|currently|studying|favorite|working in|background)\b/.test(lower);
+      const hasEvidence = /\b(club|project|class|volunteer|job|work|built|organized|team|helped|led|created|learned|experience|customer|systems|admin|administrator)\b/.test(lower);
+      const hasForwardFit = /\b(internship|micro-internship|excited|opportunity|role|position|contribute|learn|apply|hope to|looking forward|interested in the)\b/.test(lower);
 
-      // Check overlap with internship description keywords
       const descKeywords = Array.from(new Set(extractKeywords(internshipDesc))).slice(0, 20);
       const matchedDescTerms = descKeywords.filter(kw => lower.includes(kw));
 
@@ -3033,7 +3271,7 @@
       if (points >= 4 && wc >= 110) {
         return {
           score: 3,
-          note: `Clear, engaging non-STAR introduction that connects your current high school strengths and hands-on experience directly to what this micro-internship is looking for${matchedDescTerms.length ? ` (echoing key themes like ${matchedDescTerms.slice(0, 3).join(', ')})` : ''}.`
+          note: `Clear, engaging non-STAR introduction that connects your background and hands-on strengths directly to what this micro-internship is looking for${matchedDescTerms.length ? ` (echoing key themes like ${matchedDescTerms.slice(0, 3).join(', ')})` : ''}.`
         };
       }
       if (points >= 2 && wc >= 55) {
@@ -3048,15 +3286,18 @@
       };
     }
 
-    function evaluateStarAdherence(transcript) {
+    // UPGRADES #2, #3 & #4: Zone-Segmented STAR Evaluation + Cut-Off Detection + First-Person Action Verb Scoring
+    function evaluateStarAdherence(transcript, durationSec, maxAnswerSec) {
+      const seg = segmentSpokenTranscript(transcript, durationSec, maxAnswerSec);
       const text = (transcript || '').trim();
       const lower = text.toLowerCase();
-      const words = text ? text.split(/\s+/).filter(Boolean) : [];
-      const wc = words.length;
+      const wc = seg.wc;
 
       if (wc < 18) {
         return {
           score: 1,
+          wasCutOff: false,
+          cutoffNote: '',
           situation: { status: 'Missing', cls: 'missing', note: 'Set the scene briefly (what class, club, job, or event was this?).' },
           task: { status: 'Missing', cls: 'missing', note: 'State the specific problem or responsibility you needed to handle.' },
           action: { status: 'Missing', cls: 'missing', note: 'Walk step-by-step through the exact actions you personally took.' },
@@ -3064,14 +3305,14 @@
         };
       }
 
-      const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
-      const firstThird = sentences.slice(0, Math.max(1, Math.ceil(sentences.length * 0.35))).join(' ').toLowerCase();
-      const lastThird = sentences.slice(Math.max(0, Math.floor(sentences.length * 0.65))).join(' ').toLowerCase();
+      const openLower = seg.openingZone.toLowerCase();
+      const earlyHalfLower = seg.words.slice(0, Math.ceil(wc * 0.45)).join(' ').toLowerCase();
+      const closeLower = seg.closingZone.toLowerCase();
 
-      // Situation check
-      const hasContextCue = /\b(when|while|during|last|junior|senior|sophomore|freshman|semester|summer|in my|at my|on our|for our|class|club|team|job|volunteer)\b/.test(firstThird);
+      // 1. SITUATION (inspected across Opening + Early Setup)
+      const hasContextCue = /\b(when|while|during|last|junior|senior|sophomore|freshman|semester|summer|in my|at my|on our|for our|class|club|team|job|volunteer|meeting|building|school|teacher|educator|career|right now|time that|time when)\b/.test(earlyHalfLower);
       let sStatus = 'Missing', sCls = 'missing', sNote = 'Jump faster into specific context—name the class, team, job, or project in your first two sentences.';
-      if (hasContextCue && firstThird.split(/\s+/).length >= 16) {
+      if (hasContextCue && seg.openingZone.split(/\s+/).length >= 12) {
         sStatus = 'Present'; sCls = 'present';
         sNote = 'Clear, focused scene-setting that establishes who, where, and when.';
       } else if (hasContextCue || wc >= 50) {
@@ -3079,10 +3320,11 @@
         sNote = 'Context is hinted at, but naming the exact setting and stakes upfront will ground your story faster.';
       }
 
-      // Task check
-      const hasTaskCue = /\b(goal|task|responsible|needed to|had to|challenge|problem|obstacle|my role|asked to|objective|wanted to|trying to|deadline|issue)\b/.test(lower);
+      // 2. TASK (inspected across Early/Middle Setup)
+      const hasTaskCue = /\b(goal|task|responsible|in charge|needed to|had to|challenge|problem|obstacle|my role|asked to|objective|wanted to|trying to|deadline|issue|invited to|meant|means|risk|intimidated|process)\b/.test(lower);
+      const hasStakesCue = /\b(because|so that|in order to|deadline|problem|challenge|obstacle|issue|risk|long-term|hurt|stuck|frustrating|repetitive)\b/.test(lower);
       let tStatus = 'Missing', tCls = 'missing', tNote = 'Explicitly state what needed to be solved or what your personal responsibility was.';
-      if (hasTaskCue && /\b(because|so that|in order to|deadline|problem|challenge|obstacle|issue)\b/.test(lower)) {
+      if (hasTaskCue && hasStakesCue) {
         tStatus = 'Present'; tCls = 'present';
         tNote = 'Your specific goal and the core challenge are clearly articulated.';
       } else if (hasTaskCue) {
@@ -3090,32 +3332,49 @@
         tNote = 'You mention the situation, but make your exact responsibility ("My task was to…") sharper.';
       }
 
-      // Action check
-      const iCount = (lower.match(/\bi\b/g) || []).length;
+      // 3. UPGRADE #4: First-Person Action Verb Scoring (instead of penalizing raw "we" > "I" counts)
+      const firstPersonActionRegex = /\bI\s+(?:also\s+|first\s+|just\s+|would\s+|had to\s+|tried to\s+|decided to\s+|started to\s+|began to\s+|wanted to\s+|made sure to\s+)?(asked|built|created|decided|set|cleared|reached|designed|rethought|rethink|implemented|analyzed|organized|tested|led|spoke|met|changed|fixed|tracked|wrote|shared|helped|checked|scheduled|reviewed|trained|solved|proposed|identified|stepped|took|leveled|invited|pulled|looked|said|told|explained|guided|blocked|moved|started|built|gave|offered|encouraged)\b/gi;
+      const firstPersonActionMatches = text.match(firstPersonActionRegex) || [];
+      const uniqueActionVerbs = new Set(firstPersonActionMatches.map(m => m.toLowerCase()));
+      const actionVerbCount = firstPersonActionMatches.length;
+
       const weCount = (lower.match(/\bwe\b/g) || []).length;
-      const actionVerbs = (lower.match(/\b(built|created|organized|led|designed|proposed|reached out|analyzed|fixed|mediated|launched|implemented|scheduled|researched|taught|trained|wrote|developed|initiated|solved|tested|asked|checked|made|started|changed)\b/g) || []).length;
+      const iCount = (lower.match(/\bi\b/g) || []).length;
 
       let aStatus = 'Missing', aCls = 'missing', aNote = 'Describe the concrete steps you personally took rather than speaking in generalities.';
-      if (iCount >= 3 && actionVerbs >= 2 && wc >= 95) {
+      if ((actionVerbCount >= 2 && wc >= 85) || (uniqueActionVerbs.size >= 2 && iCount >= 3)) {
         aStatus = 'Present'; aCls = 'present';
-        aNote = `Strong personal ownership (${iCount} first-person "I" markers) with clear step-by-step actions.`;
-      } else if (iCount >= 2 || actionVerbs >= 1) {
+        aNote = `Strong personal agency (${actionVerbCount} concrete "I + action" step${actionVerbCount === 1 ? '' : 's'} identified) showing what you did yourself.`;
+      } else if (actionVerbCount >= 1 || iCount >= 2) {
         aStatus = 'Partial'; aCls = 'partial';
-        aNote = weCount > iCount
-          ? `You used "we" (${weCount}×) more than "I" (${iCount}×)—clarify what you specifically did.`
-          : 'Expand the middle of your story with 2–3 concrete steps showing how you tackled the challenge.';
+        aNote = weCount > iCount * 1.6 && actionVerbCount < 2
+          ? `You leaned heavily on "we" (${weCount}×) with fewer than two concrete "I + action verb" steps—spell out what you specifically did.`
+          : 'Expand the middle of your story with 2–3 concrete steps ("I asked…", "I built…", "I scheduled…") showing how you tackled the challenge.';
       }
 
-      // Result check
-      const hasResultCue = /\b(result|outcome|ended up|led to|impact|improved|increased|reduced|saved|learned|takeaway|taught me|since then|ultimately|successfully|worked|finished|completed)\b/.test(lastThird);
-      const hasQuantOrLesson = /\b\d+%|\b\d+\b|\b(learned|realized|next time|now i|ever since)\b/.test(lastThird);
-      let rStatus = 'Missing', rCls = 'missing', rNote = 'Your answer trails off without a clear Result—state the final outcome and what you learned.';
-      if (hasResultCue && hasQuantOrLesson && lastThird.split(/\s+/).length >= 14) {
+      // 4. UPGRADE #2 & #3: Result Evaluation Using Final 25% Spoken Zone + Timer Cut-Off Check
+      const spokenOutcomeRegex = /\b(result|outcome|ended up|led to|impact|improved|increased|reduced|saved|learned|takeaway|taught me|since then|ultimately|successfully|worked|finished|completed|pretty soon|eventually|what that taught|from that point on|which gives me|as a result|so now|developed|realized|helped|motivated|blew apart|rethink|culture|every monday|clear my calendar|keep me going|struck a chord)\b/i;
+      const hasOutcomeInClosing = spokenOutcomeRegex.test(closeLower);
+      const hasReflectionOrSystem = /\b(\d+%|\d+\b|learned|realized|next time|now i|ever since|pretty soon|every monday|developed|culture|rethink|taught me|which gives me|keep me going|motivated)\b/i.test(closeLower);
+
+      let rStatus = 'Missing', rCls = 'missing', rNote = 'Your answer ends without a clear Result—state the final outcome and what you learned.';
+      let cutoffNote = '';
+
+      if (seg.wasCutOff) {
+        cutoffNote = `Timer Cut-Off Alert: You reached the ${formatDurationHuman(maxAnswerSec)} cap mid-thought ("…${seg.lastFewWords}") before landing your final takeaway. Tighten your opening setup by ~20 seconds so your Result finishes cleanly before the timer expires.`;
+        if (hasOutcomeInClosing && !seg.endedMidSentence) {
+          rStatus = 'Partial'; rCls = 'partial';
+          rNote = `You began sharing your takeaway right as the ${formatDurationHuman(maxAnswerSec)} timer ended—trim your setup by ~15–20 seconds so your closing Result lands with full impact.`;
+        } else {
+          rStatus = 'Partial'; rCls = 'partial';
+          rNote = `Cut off at the ${formatDurationHuman(maxAnswerSec)} timer cap ("…${seg.lastFewWords}") before finishing your Result—save the last 20 seconds for the final outcome and takeaway.`;
+        }
+      } else if (hasOutcomeInClosing && hasReflectionOrSystem && seg.closingZone.split(/\s+/).length >= 14) {
         rStatus = 'Present'; rCls = 'present';
-        rNote = 'Strong closing payoff that states what happened and reflects on what you learned.';
-      } else if (hasResultCue || lastThird.split(/\s+/).length >= 14) {
+        rNote = 'Strong closing payoff that captures the real-world outcome and what you took away from the experience.';
+      } else if (hasOutcomeInClosing || seg.closingZone.split(/\s+/).length >= 16) {
         rStatus = 'Partial'; rCls = 'partial';
-        rNote = 'You wrap up the story, but adding a specific outcome or takeaway will make the Result memorable.';
+        rNote = 'You wrap up the story, but adding a specific outcome or measurable takeaway in your final two sentences will make the Result memorable.';
       }
 
       // Map STAR adherence into 1–3 Numeric Scoring Guide
@@ -3123,7 +3382,7 @@
       const missingCount = [sCls, tCls, aCls, rCls].filter(c => c === 'missing').length;
 
       let score = 2;
-      if (presentCount >= 3 && missingCount === 0 && wc >= 110) {
+      if (presentCount >= 3 && missingCount === 0 && !seg.wasCutOff && wc >= 110) {
         score = 3;
       } else if (missingCount >= 2 || presentCount === 0 || wc < 65) {
         score = 1;
@@ -3131,6 +3390,8 @@
 
       return {
         score,
+        wasCutOff: seg.wasCutOff,
+        cutoffNote,
         situation: { status: sStatus, cls: sCls, note: sNote },
         task: { status: tStatus, cls: tCls, note: tNote },
         action: { status: aStatus, cls: aCls, note: aNote },
@@ -3138,34 +3399,101 @@
       };
     }
 
-    function generateBetterLine(q, resumeBullets, internshipDesc) {
-      const sampleResumeSnippet = resumeBullets.length > 0
+    // UPGRADE #1: Unique, Question- & Transcript-Aware Better Opening or Closing Line Generator
+    function generateBetterLine(questionObj, transcript, roleTitle, analysis, resumeBullets, usedLinesSet) {
+      const seg = segmentSpokenTranscript(transcript, analysis?.durationSec || 0, analysis?.maxAnswerSec || 120);
+      const qId = questionObj.id;
+      const pLower = questionObj.promptText.toLowerCase();
+      const firstBullet = resumeBullets && resumeBullets.length > 0
         ? resumeBullets[0].text.split(/[.;]/)[0].trim()
-        : 'my hands-on projects and activities';
-      const descSnippet = extractKeywords(internshipDesc).slice(0, 3).join(', ');
+        : 'my hands-on coursework and projects';
 
-      if (q.id === 'q01') {
-        return `Better closing line: "Through ${sampleResumeSnippet}, I've built habits of reliability and problem-solving that I'm excited to bring to this micro-internship${descSnippet ? `—especially around ${descSnippet}` : ''}."`;
+      let candidate = '';
+
+      // 1. Question 1: Introductory Pitch (Non-STAR) — tie resume + role title together
+      if (!questionObj.behavioral || qId === 'q01') {
+        if (seg.startsWithRamble) {
+          candidate = `Better opening line: "Hi, I'm excited to apply for ${roleTitle}—through ${firstBullet}, I've developed strong problem-solving habits that I'm eager to bring to your team."`;
+        } else {
+          candidate = `Better closing line: "Combining my background in ${firstBullet} with my curiosity for root-cause troubleshooting, I'm excited to contribute reliably to ${roleTitle}."`;
+        }
       }
-      if (q.id === 'q02') {
-        return `Better closing line: "That taught me that when the obvious approach stalls, stepping back to test a simpler workaround can save the whole team time and frustration."`;
+      // 2. Question 2: Creative Problem-Solving
+      else if (qId === 'q02' || /creative|problem|solution/.test(pLower)) {
+        if (seg.wasCutOff) {
+          candidate = `Better closing line (to land before 2:00): "By reframing the conversation around a long-term schedule instead of a quick patch, we eliminated yearly renegotiations and got everyone aligned."`;
+        } else if (seg.startsWithRamble) {
+          candidate = `Better opening line: "When a group I was supporting got stuck on a short-term fix, I stepped in to help them design a creative, long-term solution."`;
+        } else {
+          candidate = `Better closing line: "That experience showed me that pausing to ask the right question upfront often unlocks a simpler, longer-lasting solution than rushing to patch symptoms."`;
+        }
       }
-      if (q.id === 'q03') {
-        return `Better closing line: "Looking back, failing the first time forced me to build a checklist I still use today—so I catch small issues before they become big setbacks."`;
+      // 3. Question 3: Resilience & Learning From Failure
+      else if (qId === 'q03' || /fail|mistake|setback/.test(pLower)) {
+        if (seg.wasCutOff) {
+          candidate = `Better closing line (to land before 2:00): "Hearing that feedback changed how I design programs—now I audit who is left out before launch so every contributor in the building is recognized."`;
+        } else if (seg.startsWithRamble) {
+          candidate = `Better opening line: "A failure that reshaped how I lead happened when I launched a staff recognition program and unintentionally left out an entire group of colleagues."`;
+        } else {
+          candidate = `Better closing line: "Owning that blind spot taught me to check my assumptions early and make sure everyone contributing to a goal is included from day one."`;
+        }
       }
-      return `Better closing line: "What I took away from that experience is how to communicate early, stay organized under a deadline, and follow through reliably."`;
+      // 4. Question 13 / 26: Explaining Ideas Clearly / Teaching
+      else if (qId === 'q13' || qId === 'q26' || /explain|teach|mentor|communication/.test(pLower)) {
+        if (seg.startsWithRamble) {
+          candidate = `Better opening line: "Early in my career, a colleague asked for help with an interactive classroom tool she felt intimidated to use, and my goal was to make learning it feel safe and practical."`;
+        } else if (seg.wasCutOff) {
+          candidate = `Better closing line (to land before 2:00): "Because I celebrated every small experiment instead of lecturing, she became confident enough to share new ideas with our whole hallway."`;
+        } else {
+          candidate = `Better closing line: "What I learned is that clear explanations work best when you meet people where they are, break steps into small wins, and remove the fear of asking questions."`;
+        }
+      }
+      // 5. Question 18 / 12 / 25: Frustrating or Repetitive Task / Attention to Detail
+      else if (qId === 'q18' || qId === 'q12' || qId === 'q25' || /frustrating|repetitive|detail|routine/.test(pLower)) {
+        if (seg.startsWithRamble) {
+          candidate = `Better opening line: "One repetitive task I have to stay consistent with every single week is giving individualized project feedback so students don't lose momentum."`;
+        } else {
+          candidate = `Better closing line: "Blocking dedicated Monday morning time and focusing on the downstream impact turned a draining routine into a reliable system I complete every week."`;
+        }
+      }
+      // 6. Teamwork / Collaboration
+      else if (/team|group|collaborat|miscommunication/.test(pLower)) {
+        candidate = seg.startsWithRamble
+          ? `Better opening line: "On a team project where everyone brought very different working styles, I helped establish a clear plan so we could combine our strengths."`
+          : `Better closing line: "Clarifying roles early kept our group aligned and showed me how listening first turns differing styles into an advantage."`;
+      }
+      // 7. Time Management / Deadlines / Reliability
+      else if (/deadline|schedule|juggle|commitment|reliable|pressure/.test(pLower)) {
+        candidate = seg.startsWithRamble
+          ? `Better opening line: "When several major deadlines overlapped in the same week, I built a priority schedule to make sure nothing slipped through the cracks."`
+          : `Better closing line: "Breaking the workload into daily checkpoints helped me deliver everything on time without last-minute panic."`;
+      }
+      // 8. Category-Specific Fallback (guaranteed unique per question)
+      else {
+        candidate = seg.startsWithRamble
+          ? `Better opening line: "A concrete example of ${questionObj.category.toLowerCase()} happened when I took ownership of a challenge and saw it through to a clear result."`
+          : `Better closing line: "That experience strengthened my ${questionObj.category.toLowerCase()} skills and gave me a repeatable approach I can bring directly to ${roleTitle}."`;
+      }
+
+      // Guarantee zero duplicates across questions even if two similar rotating prompts are drawn
+      if (usedLinesSet && usedLinesSet.has(candidate)) {
+        candidate = `Better closing line (Q${analysis?.index || ''}): "Applying that lesson in ${questionObj.category.toLowerCase()} showed me how concrete preparation and follow-through create reliable results for ${roleTitle}."`;
+      }
+      if (usedLinesSet) usedLinesSet.add(candidate);
+      return candidate;
     }
 
     function buildSessionFeedbackReport() {
       const setup = state.setup;
       const studentName = getDisplayStudentName(setup);
+      const roleTitle = extractRoleTitle(setup.internshipDescription);
       const resumeBullets = parseResumeBullets(setup.resumeText);
       const usedBulletIds = new Set();
+      const usedLinesSet = new Set();
 
       const itemAnalyses = state.responses.map((resp, idx) => {
         const metrics = analyzeTranscriptMetrics(resp.transcript, resp.durationSec);
         const storySuggestion = matchResumeStory(resp, resumeBullets, usedBulletIds, setup.internshipDescription);
-        const betterLine = generateBetterLine(resp, resumeBullets, setup.internshipDescription);
 
         let score = 2;
         let star = null;
@@ -3176,9 +3504,18 @@
           score = introEval.score;
           introNote = introEval.note;
         } else {
-          star = evaluateStarAdherence(resp.transcript);
+          star = evaluateStarAdherence(resp.transcript, resp.durationSec, resp.maxAnswerSec);
           score = star.score;
         }
+
+        const betterLine = generateBetterLine(
+          resp,
+          resp.transcript,
+          roleTitle,
+          { index: idx + 1, durationSec: resp.durationSec, maxAnswerSec: resp.maxAnswerSec, score, star },
+          resumeBullets,
+          usedLinesSet
+        );
 
         return {
           index: idx + 1,
@@ -3234,6 +3571,10 @@
       } else if (avgWpm > 0) {
         strengths.push(`Completed ${answeredItems.length} timed video responses (${totalWords} total words) under authentic one-way countdown conditions.`);
       }
+      const strongActionQs = itemAnalyses.filter(a => a.behavioral && a.star && a.star.action.cls === 'present');
+      if (strongActionQs.length > 0) {
+        strengths.push(`Demonstrated clear personal ownership ("I + action verb" steps) on Question${strongActionQs.length > 1 ? 's' : ''} ${strongActionQs.map(q => '#' + q.index).join(', ')}.`);
+      }
       const lowFillerQs = itemAnalyses.filter(a => a.metrics.wordCount >= 35 && a.metrics.fillerRatePct <= 1.5);
       if (lowFillerQs.length > 0) {
         strengths.push(`Clean verbal delivery on Question${lowFillerQs.length > 1 ? 's' : ''} ${lowFillerQs.map(q => '#' + q.index).join(', ')} with minimal filler words.`);
@@ -3246,7 +3587,19 @@
       const candidates = [];
       const starItems = itemAnalyses.filter(a => a.behavioral && a.star);
 
-      const missingResultQs = starItems.filter(a => a.star.result.cls !== 'present');
+      // Priority check for 2-minute timer cut-offs
+      const cutoffQs = starItems.filter(a => a.star.wasCutOff);
+      if (cutoffQs.length > 0) {
+        const qNums = cutoffQs.map(q => '#' + q.index).join(', ');
+        candidates.push({
+          priority: 10.5,
+          title: 'Land your Result before the 2-minute timer cuts you off',
+          evidence: `You reached the ${formatDurationHuman(state.settings.answerSec)} timer cap mid-sentence on Question${cutoffQs.length > 1 ? 's' : ''} ${qNums} before finishing your closing takeaway.`,
+          fix: 'Trim ~20 seconds from your Situation setup so you enter your Result with at least 20 seconds left on the clock.'
+        });
+      }
+
+      const missingResultQs = starItems.filter(a => a.star.result.cls !== 'present' && !a.star.wasCutOff);
       if (missingResultQs.length > 0) {
         const t = missingResultQs[0];
         candidates.push({
@@ -3257,11 +3610,22 @@
         });
       }
 
+      const missingTaskQs = starItems.filter(a => a.star.task.cls !== 'present');
+      if (missingTaskQs.length > 0) {
+        const t = missingTaskQs[0];
+        candidates.push({
+          priority: 9.6,
+          title: 'Name your specific Task and stakes right after setting the scene',
+          evidence: `On Question #${t.index} ("${t.promptText}"), Task was rated ${t.star.task.status}.`,
+          fix: 'Add one clear bridge sentence after your setup: "My specific responsibility was to…" or "The core problem we needed to solve was…"'
+        });
+      }
+
       const weakActionQs = starItems.filter(a => a.star.action.cls !== 'present');
       if (weakActionQs.length > 0) {
         const t = weakActionQs[0];
         candidates.push({
-          priority: 9.5,
+          priority: 9.4,
           title: 'Walk step-by-step through your individual Action ("I" vs. "we")',
           evidence: `On Question #${t.index}, Action was rated ${t.star.action.status} because your individual steps were compressed.`,
           fix: 'Use the transition phrase "Here is what I specifically did…" and name 2–3 concrete actions you took yourself.'
@@ -3274,12 +3638,12 @@
           priority: 9,
           title: 'Connect "Tell me about yourself" directly to the micro-internship',
           evidence: `Question #1 scored ${q1.score}/3 (${q1.metrics.wordCount} words) — ${q1.introNote}`,
-          fix: 'Follow a 3-part formula: (1) Current high school interests/classes, (2) 1 concrete project or responsibility from your resume, and (3) why this specific micro-internship excites you.'
+          fix: 'Follow a 3-part formula: (1) Current interests/classes, (2) 1 concrete project or responsibility from your resume, and (3) why this specific micro-internship excites you.'
         });
       }
 
       const worstFiller = [...itemAnalyses].sort((a, b) => b.metrics.totalFillers - a.metrics.totalFillers)[0];
-      if (worstFiller && worstFiller.metrics.totalFillers >= 3) {
+      if (worstFiller && worstFiller.metrics.totalFillers >= 4) {
         const topFillers = Object.entries(worstFiller.metrics.fillerCounts)
           .sort((a, b) => b[1] - a[1])
           .slice(0, 3)
@@ -3293,21 +3657,10 @@
         });
       }
 
-      const shortQs = itemAnalyses.filter(a => a.metrics.durationSec < state.settings.answerSec * 0.45);
-      if (shortQs.length > 0) {
-        const t = shortQs[0];
-        candidates.push({
-          priority: 8,
-          title: 'Use more of your answer window to develop specific details',
-          evidence: `On Question #${t.index}, you finished in ${formatDurationHuman(t.metrics.durationSec)} out of ${formatDurationHuman(state.settings.answerSec)} (${t.metrics.wordCount} words).`,
-          fix: 'Aim for 65%–90% of the timer by naming the specific class, club, or job, explaining the obstacle clearly, and sharing the outcome.'
-        });
-      }
-
       candidates.push({
         priority: 6,
         title: 'Keep Situation brief so Action and Result get 60%+ of your time',
-        evidence: 'High school interviewees often spend too much time explaining background context and rush the ending when the timer turns red.',
+        evidence: 'Interviewees often spend too much time explaining background context and rush the ending when the timer turns red.',
         fix: 'During your 30-second prep countdown, write down just 4 words: Context · Obstacle · My Step · Outcome.'
       });
 
@@ -3361,19 +3714,26 @@
 
       const sourceBadge = document.getElementById('reportSourceBadge');
       const revertBtn = document.getElementById('btnRevertToBaseline');
+      const tier1Card = document.getElementById('tier1StatusCard');
+      const tier2Card = document.getElementById('tier2StatusCard');
+
       if (report.source === 'gemini') {
         sourceBadge.className = 'badge badge-star';
-        sourceBadge.textContent = '✦ Gemini AI Assessment';
+        sourceBadge.textContent = '✦ Tier 2: Full Gemini AI Assessment Applied';
         revertBtn.classList.remove('hidden');
+        tier1Card.classList.remove('active-tier');
+        tier2Card.classList.add('active-tier');
       } else {
         sourceBadge.className = 'badge badge-core';
-        sourceBadge.textContent = 'On-Device STAR Assessment';
+        sourceBadge.textContent = 'Tier 1: Instant On-Device Check (Preliminary Rubric Estimate)';
         revertBtn.classList.add('hidden');
+        tier1Card.classList.add('active-tier');
+        tier2Card.classList.remove('active-tier');
       }
 
       const resumeTag = report.setup.resumeFileName ? `Resume: ${report.setup.resumeFileName}` : 'No PDF resume attached';
       document.getElementById('feedbackReportHeading').textContent =
-        `${report.setup.firstName} — Micro-Internship Mock Interview Report`;
+        `${report.setup.firstName} — Micro-Internship Feedback Report`;
       document.getElementById('feedbackMetaSubtitle').textContent =
         `${resumeTag} · ${report.items.length} questions · ${dateStr}`;
 
@@ -3429,6 +3789,10 @@
       qContainer.innerHTML = report.items.map(item => {
         const tierLabel = SCORING_GUIDE[item.score]?.short || `${item.score} / 3`;
 
+        const cutoffBannerHTML = item.behavioral && item.star && item.star.wasCutOff && item.star.cutoffNote
+          ? `<div class="cutoff-alert-bar"><strong>⏱ Pacing &amp; Cut-Off Note:</strong> ${escapeHTML(item.star.cutoffNote)}</div>`
+          : '';
+
         const starHTML = item.behavioral && item.star
           ? `
             <div class="star-grid">
@@ -3461,6 +3825,7 @@
                 <div style="font-size:12.5px; color:var(--ink-secondary);">${escapeHTML(item.star.result.note)}</div>
               </div>
             </div>
+            ${cutoffBannerHTML}
           `
           : `
             <div style="margin:12px 0; padding:12px 14px; border-radius:var(--radius-sm); background:var(--bg-inset); border:1px solid var(--border-warm); font-size:14px;">
@@ -3539,9 +3904,10 @@
         `- 3 = Outstanding, thoughtful response that exceeds your expectations`,
         ``,
         `### EVALUATION RULES`,
-        `1. **Question 1 ("Tell me about yourself")**: Evaluate WITHOUT STAR. Score it 1, 2, or 3 based on clarity, structure (present high school interests, relevant experience from their resume, and connection to the micro-internship), and alignment with the micro-internship description.`,
-        `2. **Questions 2+ (Behavioral questions)**: Evaluate specifically on the student's **ability to adhere to STAR** — assessing **Situation**, **Task**, **Action**, and **Result** individually (Present, Partial, or Missing) and assigning an overall question score of 1, 2, or 3 using the Numeric Scoring Guide above.`,
-        `3. Format your response using the exact Markdown headings and bullet labels below so it can be pasted directly back into the student's report:`,
+        `1. **Question 1 ("Tell me about yourself")**: Evaluate WITHOUT STAR. Score it 1, 2, or 3 based on clarity, structure (present interests, relevant experience from their resume, and connection to the micro-internship), and alignment with the micro-internship description.`,
+        `2. **Questions 2+ (Behavioral questions)**: Evaluate specifically on the student's **ability to adhere to STAR** — assessing **Situation**, **Task**, **Action**, and **Result** individually (Present, Partial, or Missing) and assigning an overall question score of 1, 2, or 3 using the Numeric Scoring Guide above. Note if the student ran out of time at the 2-minute cap.`,
+        `3. Write a **unique, question-specific** "One Better Opening or Closing Line" tailored directly to what the student actually said in each answer—never repeat the same line across questions.`,
+        `4. Format your response using the exact Markdown headings and bullet labels below so it can be pasted directly back into the student's report:`,
         ``,
         `## OVERALL VERDICT`,
         `- **Overall Score:** [1.0-3.0]/3.0`,
@@ -3577,8 +3943,8 @@
         `  - **Action:** [Present | Partial | Missing] — [1-sentence critique]`,
         `  - **Result:** [Present | Partial | Missing] — [1-sentence critique]`,
         `- For EVERY question, also include:`,
-        `  - **Experience From Your Resume You Could Use:** [Specific item from the Uploaded Resume Text above and how to use it]`,
-        `  - **One Better Opening or Closing Line:** [A natural, high-school-authentic spoken opening or closing sentence]`,
+        `  - **Experience From Your Resume You Could Use:** [Specific complete item from the Uploaded Resume Text above and how to use it]`,
+        `  - **One Better Opening or Closing Line:** [A unique, natural spoken opening or closing sentence tailored to this specific answer]`,
         ``,
         `### STUDENT ANSWERS & DELIVERY METRICS`,
         ``
@@ -3723,7 +4089,8 @@
         (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
         window.location.hostname !== '' &&
         window.location.hostname !== 'localhost' &&
-        window.location.hostname !== '127.0.0.1'
+        window.location.hostname !== '127.0.0.1' &&
+        !window.location.hostname.endsWith('.github.io')
       );
       return hasInjectedKey || isHostedHttp;
     }
@@ -3764,7 +4131,7 @@
         renderFeedbackView(state.feedbackReport);
         showToast('✦ Gemini AI feedback generated and applied!');
       } catch (err) {
-        showToast('Direct API unavailable — click "Copy Prompt & Open Gemini" to use your school Google account.');
+        showToast('Direct API unavailable — click "1. Copy Prompt & Open Gemini" to use your school Google account.');
       } finally {
         btn.disabled = false;
         btn.textContent = origLabel;
@@ -3827,7 +4194,9 @@
     function buildMarkdownReport(report, geminiRaw) {
       const s = report.setup;
       const dateStr = new Date(report.generatedAt).toLocaleString();
-      const assessmentType = report.source === 'gemini' ? 'Gemini AI Assessment' : 'On-Device STAR Assessment';
+      const assessmentType = report.source === 'gemini'
+        ? 'Tier 2: Full Gemini AI Assessment'
+        : 'Tier 1: Instant On-Device Check (Preliminary Rubric Estimate)';
       const avgNumericScore = report.items.length > 0
         ? (report.items.reduce((sum, a) => sum + a.score, 0) / report.items.length).toFixed(1)
         : 'N/A';
@@ -3885,6 +4254,9 @@
           md.push(`| **Action** | ${item.star.action.status} | ${item.star.action.note} |`);
           md.push(`| **Result** | ${item.star.result.status} | ${item.star.result.note} |`);
           md.push(``);
+          if (item.star.wasCutOff && item.star.cutoffNote) {
+            md.push(`- **Pacing & Cut-Off Note:** ${item.star.cutoffNote}`);
+          }
         } else {
           md.push(`- **Introductory Pitch Feedback:** ${item.introNote}`);
         }
@@ -4013,7 +4385,9 @@
     function buildDocxBlob(report, geminiRaw) {
       const s = report.setup;
       const dateStr = new Date(report.generatedAt).toLocaleString();
-      const assessmentType = report.source === 'gemini' ? 'Gemini AI Assessment' : 'On-Device STAR Assessment';
+      const assessmentType = report.source === 'gemini'
+        ? 'Tier 2: Full Gemini AI Assessment'
+        : 'Tier 1: Instant On-Device Check (Preliminary Rubric Estimate)';
       const avgNumericScore = report.items.length > 0
         ? (report.items.reduce((sum, a) => sum + a.score, 0) / report.items.length).toFixed(1)
         : 'N/A';
@@ -4086,6 +4460,9 @@
           addLabeledPara(`Task (${item.star.task.status}): `, item.star.task.note);
           addLabeledPara(`Action (${item.star.action.status}): `, item.star.action.note);
           addLabeledPara(`Result (${item.star.result.status}): `, item.star.result.note);
+          if (item.star.wasCutOff && item.star.cutoffNote) {
+            addLabeledPara('Pacing & Cut-Off Note: ', item.star.cutoffNote);
+          }
         } else {
           addLabeledPara('Introductory Pitch Feedback (Non-STAR): ', item.introNote);
         }
@@ -4240,8 +4617,8 @@
           month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
         const badgeHTML = r.source === 'gemini'
-          ? '<span class="badge badge-star">✦ Gemini</span>'
-          : '<span class="badge badge-neutral">Baseline</span>';
+          ? '<span class="badge badge-star">✦ Tier 2: Gemini AI</span>'
+          : '<span class="badge badge-neutral">Tier 1: On-Device</span>';
 
         return `
           <div style="border:1px solid var(--border-warm); border-radius:var(--radius-md); padding:14px 16px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
@@ -4403,10 +4780,27 @@
       document.getElementById('chimeLabel').textContent = state.chimeEnabled ? 'Chime on' : 'Chime off';
     }
 
+    function checkIframeSandboxEnvironment() {
+      try {
+        if (window.self !== window.top) {
+          const banner = document.getElementById('iframeWarningBanner');
+          const openLink = document.getElementById('btnOpenInNewTab');
+          if (banner && openLink) {
+            openLink.href = window.location.href;
+            banner.classList.remove('hidden');
+          }
+        }
+      } catch (e) {
+        const banner = document.getElementById('iframeWarningBanner');
+        if (banner) banner.classList.remove('hidden');
+      }
+    }
+
     /* ==========================================================================
        EVENT LISTENERS INITIALIZATION
        ========================================================================== */
     document.addEventListener('DOMContentLoaded', () => {
+      checkIframeSandboxEnvironment();
       populateSetupUI();
       renderQuestionBankViews();
 
@@ -4476,28 +4870,32 @@
         });
       });
 
-      // Two-click safe reset setup
-      const btnReset = document.getElementById('btnResetSetup');
-      btnReset.addEventListener('click', () => {
-        if (btnReset.dataset.confirming === '1') {
+      // Two-click safe Clear Saved Student Data (for shared classroom computers)
+      const btnClearData = document.getElementById('btnClearStudentData');
+      btnClearData.addEventListener('click', () => {
+        if (btnClearData.dataset.confirming === '1') {
+          Object.values(STORAGE_KEYS).forEach(k => {
+            try { localStorage.removeItem(k); } catch (e) {}
+          });
           state.setup = { ...DEFAULT_SETUP };
-          saveJSON(STORAGE_KEYS.SETUP, state.setup);
+          state.settings = { ...DEFAULT_SETTINGS };
+          state.sessionQuestions = [];
+          state.responses = [];
+          state.baselineReport = null;
+          state.feedbackReport = null;
+          state.geminiRawResponse = '';
+          document.getElementById('navStep3').disabled = true;
+          document.getElementById('navStep4').disabled = true;
           populateSetupUI();
-          btnReset.dataset.confirming = '0';
-          btnReset.textContent = 'Reset setup';
-          btnReset.classList.remove('btn-danger-soft');
-          btnReset.classList.add('btn-secondary');
-          showToast('Setup fields cleared.');
+          btnClearData.dataset.confirming = '0';
+          btnClearData.textContent = 'Clear Saved Student Data';
+          showToast('All saved student data, resume text, and browser history cleared.');
         } else {
-          btnReset.dataset.confirming = '1';
-          btnReset.textContent = 'Click again to confirm';
-          btnReset.classList.remove('btn-secondary');
-          btnReset.classList.add('btn-danger-soft');
+          btnClearData.dataset.confirming = '1';
+          btnClearData.textContent = 'Click again to erase all saved data';
           setTimeout(() => {
-            btnReset.dataset.confirming = '0';
-            btnReset.textContent = 'Reset setup';
-            btnReset.classList.remove('btn-danger-soft');
-            btnReset.classList.add('btn-secondary');
+            btnClearData.dataset.confirming = '0';
+            btnClearData.textContent = 'Clear Saved Student Data';
           }, 3500);
         }
       });
@@ -4624,7 +5022,7 @@
         state.feedbackReport = parseGeminiResponseToReport(pasted, base);
         saveCurrentSessionToHistory();
         renderFeedbackView(state.feedbackReport);
-        showToast('✦ Gemini feedback applied to report and Word export!');
+        showToast('✦ Tier 2 Gemini feedback applied to report and Word export!');
       });
 
       document.getElementById('btnRevertToBaseline').addEventListener('click', () => {
@@ -4633,7 +5031,7 @@
         state.feedbackReport = JSON.parse(JSON.stringify(state.baselineReport));
         saveCurrentSessionToHistory();
         renderFeedbackView(state.feedbackReport);
-        showToast('Reverted report to On-Device STAR Assessment.');
+        showToast('Reverted report to Tier 1 Instant On-Device Check.');
       });
 
       // Word (.docx) & Markdown (.md) Export buttons
